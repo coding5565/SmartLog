@@ -1,0 +1,16 @@
+# Temporary files
+*.tmp
+*.bak
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Scripts (optional - remove if you want to include them)
+move.py
+move.ps1
