@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartLog 3.0 - AI Logistics Command</title>
+    <title>{{ t('title') }} - AI Logistics Command</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -105,11 +105,60 @@
 
 <body class="overflow-hidden">
 
-    <div id="app" class="h-screen w-screen flex bg-bg">
+    <div id="app" class="h-screen w-screen flex bg-bg font-sans">
+
+        <!-- LOGIN SCREEN -->
+        <transition name="fade">
+            <div v-if="!isLoggedIn"
+                class="fixed inset-0 z-[100] bg-bg flex items-center justify-center p-6 overflow-hidden">
+                <!-- Background Decoration -->
+                <div class="absolute top-[-10%] right-[-10%] w-96 h-96 bg-primary/20 rounded-full blur-[120px]"></div>
+                <div class="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-accent/20 rounded-full blur-[120px]"></div>
+
+                <div class="glass max-w-md w-full p-8 rounded-[2rem] shadow-2xl relative z-10 border border-white/10 animate-fade-in">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto text-3xl mb-4 shadow-lg border border-primary/20">
+                            <i class="ph-fill ph-truck-trailer"></i>
+                        </div>
+                        <h1 class="text-3xl font-black tracking-tight text-white mb-2"> {{ t('title') }} </h1>
+                        <p class="text-slate-400 text-sm"> {{ t('subtitle') }} </p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div>
+                            <label class="text-[10px] text-slate-500 uppercase font-bold tracking-widest ml-1 mb-2 block"> {{ t('username') }} </label>
+                            <input v-model="loginForm.username" type="text" :placeholder="t('enterName')"
+                                class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <button @click="loginForm.role = 'shipper'"
+                                :class="loginForm.role === 'shipper' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-700 text-slate-400'"
+                                class="border-2 rounded-2xl p-4 transition-all text-center hover:bg-white/5">
+                                <i class="ph-duotone ph-package text-3xl mb-2 block mx-auto"></i>
+                                <span class="text-xs font-bold uppercase"> {{ t('shipper') }} </span>
+                            </button>
+                            <button @click="loginForm.role = 'driver'"
+                                :class="loginForm.role === 'driver' ? 'border-accent bg-accent/10 text-accent' : 'border-slate-700 text-slate-400'"
+                                class="border-2 rounded-2xl p-4 transition-all text-center hover:bg-white/5">
+                                <i class="ph-duotone ph-steering-wheel text-3xl mb-2 block mx-auto"></i>
+                                <span class="text-xs font-bold uppercase"> {{ t('driver') }} </span>
+                            </button>
+                        </div>
+
+                        <button @click="login"
+                            class="w-full bg-gradient-to-r from-primary to-blue-600 hover:scale-[1.02] active:scale-[0.98] text-white font-bold py-4 rounded-xl shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 group"> {{ t('getStarted') }} <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-white/5 text-center text-[10px] text-slate-500 uppercase tracking-widest"> {{ t('footer') }} </div>
+                </div>
+            </div>
+        </transition>
 
         <!-- Sidebar -->
         <transition>
-            <div v-if="sidebarOpen"
+            <div v-if="sidebarOpen && isLoggedIn"
                 class="w-64 glass border-r border-white/5 flex flex-col pointer-events-auto transition-all duration-300">
                 <div class="p-6">
                     <h1 class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
@@ -119,48 +168,68 @@
                 </div>
 
                 <nav class="flex-1 px-4 space-y-2">
-                    <button @click="view = 'dashboard'"
-                        :class="view === 'dashboard' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
-                        class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
-                        <i class="ph-bold ph-squares-four text-lg"></i> Dashboard
-                    </button>
-                    <button @click="view = 'loadboard'"
-                        :class="view === 'loadboard' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
-                        class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
-                        <i class="ph-bold ph-list-dashes text-lg"></i> Load Board
-                    </button>
-                    <button @click="view = 'myloads'"
-                        :class="view === 'myloads' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
-                        class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
-                        <i class="ph-bold ph-package text-lg"></i> My Loads
-                        <span v-if="myLoads.length > 0"
-                            class="ml-auto bg-accent text-white text-[10px] px-1.5 py-0.5 rounded-full">{{
-                            myLoads.length }}</span>
-                    </button>
+                    <!-- SHIPPER NAVIGATION -->
+                    <template v-if="userType === 'shipper'">
+                        <button @click="view = 'dashboard'"
+                            :class="view === 'dashboard' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-squares-four text-lg"></i> {{ t('dashboard') }} </button>
+                        <button @click="view = 'loadboard'"
+                            :class="view === 'loadboard' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-list-dashes text-lg"></i> {{ t('loadBoard') }} </button>
+                        <button @click="view = 'myloads'"
+                            :class="view === 'myloads' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-package text-lg"></i> {{ t('myShipments') }} <span v-if="myLoads.length > 0"
+                                class="ml-auto bg-accent text-white text-[10px] px-1.5 py-0.5 rounded-full">{{
+                                myLoads.length }}</span>
+                        </button>
+                    </template>
+
+                    <!-- DRIVER NAVIGATION -->
+                    <template v-if="userType === 'driver'">
+                        <button @click="view = 'driver-dashboard'"
+                            :class="view === 'driver-dashboard' ? 'bg-accent text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-chart-pie text-lg"></i> {{ t('driverStats') }} </button>
+                        <button @click="view = 'find-loads'"
+                            :class="view === 'find-loads' ? 'bg-accent text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-magnifying-glass text-lg"></i> {{ t('findLoads') }} </button>
+                        <button @click="view = 'active-trip'"
+                            :class="view === 'active-trip' ? 'bg-accent text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+                            class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
+                            <i class="ph-bold ph-navigation-arrow text-lg"></i> {{ t('activeTrip') }} <span v-if="activeLoad"
+                                class="ml-auto w-2 h-2 bg-accent rounded-full animate-ping"></span>
+                        </button>
+                    </template>
+
                     <button @click="openAnalytics"
                         :class="view === 'analytics' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
                         class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
-                        <i class="ph-bold ph-chart-line-up text-lg"></i> Analytics
-                    </button>
+                        <i class="ph-bold ph-chart-line-up text-lg"></i> {{ t('performance') }} </button>
                     <button @click="view = 'documents'"
                         :class="view === 'documents' ? 'bg-primary text-white shadow-lg' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
                         class="w-full text-left px-4 py-3 rounded-xl transition flex items-center gap-3 font-medium">
-                        <i class="ph-bold ph-files text-lg"></i> Documents
-                    </button>
+                        <i class="ph-bold ph-files text-lg"></i> {{ t('documents') }} </button>
                 </nav>
 
                 <div class="p-4 space-y-3">
+                    <button @click="logout"
+                        class="w-full bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white p-3 rounded-xl transition flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider">
+                        <i class="ph-bold ph-sign-out"></i> {{ t('logout') }} </button>
                     <!-- Notification Trigger -->
                     <button @click="view = 'notifications'"
                         class="w-full bg-surface border border-slate-700 hover:border-primary text-slate-400 hover:text-white p-3 rounded-xl transition flex items-center justify-between group">
-                        <span class="flex items-center gap-2"><i class="ph-bold ph-bell"></i> Alerts</span>
+                        <span class="flex items-center gap-2"><i class="ph-bold ph-bell"></i> {{ t('alerts') }} </span>
                         <span
                             class="bg-red-500/20 text-red-400 text-xs px-2 py-0.5 rounded-full border border-red-500/20 group-hover:bg-red-500 group-hover:text-white transition">{{
                             notificationHistory.length }}</span>
                     </button>
 
                     <div class="bg-surface rounded-xl p-4 border border-white/5">
-                        <div class="text-xs text-slate-400 mb-1">Total Savings</div>
+                        <div class="text-xs text-slate-400 mb-1"> {{ t('totalSavings') }} </div>
                         <div class="text-xl font-bold text-green-400">$12,450</div>
                     </div>
                 </div>
@@ -178,6 +247,18 @@
 
                 <!-- Navbar / Toggle -->
                 <div class="flex justify-between items-start pointer-events-auto">
+                    
+                    <!-- Language Switcher -->
+                    <div class="relative group ml-4 pointer-events-auto">
+                        <select v-model="currentLanguage" class="bg-surface text-white border border-slate-700 rounded-lg p-2 shadow-lg outline-none cursor-pointer hover:border-primary transition font-bold uppercase text-sm">
+                            <option value="en">🇬🇧 EN</option>
+                            <option value="uz">🇺🇿 UZ</option>
+                            <option value="ru">🇷🇺 RU</option>
+                            <option value="kk">🇰🇿 KK</option>
+                            <option value="tr">🇹🇷 TR</option>
+                        </select>
+                    </div>
+
                     <button @click="sidebarOpen = !sidebarOpen"
                         class="bg-surface text-white p-2 rounded-lg shadow-lg border border-slate-700 hover:bg-slate-700 transition">
                         <i class="ph-bold text-xl" :class="sidebarOpen ? 'ph-arrows-left-right' : 'ph-list'"></i>
@@ -203,15 +284,14 @@
                         <!-- STEP 1: LOAD FORM -->
                         <div v-if="step === 1" class="glass p-6 rounded-2xl shadow-2xl">
                             <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
-                                <i class="ph-fill ph-rocket text-primary"></i> Create Shipment
-                            </h2>
+                                <i class="ph-fill ph-rocket text-primary"></i> {{ t('createShipment') }} </h2>
 
                             <div class="space-y-4">
                                 <!-- Locations -->
                                 <div class="grid grid-cols-2 gap-3">
                                     <div class="group">
                                         <label
-                                            class="text-[10px] text-slate-400 uppercase font-bold ml-1">Origin</label>
+                                            class="text-[10px] text-slate-400 uppercase font-bold ml-1"> {{ t('origin') }} </label>
                                         <select v-model="form.pickup" @change="recalculateTrip"
                                             class="w-full bg-slate-900 border border-slate-700 rounded-lg py-2 px-3 text-sm focus:border-primary focus:outline-none transition">
                                             <option v-for="c in cities" :value="c">{{ c.name }}</option>
@@ -219,7 +299,7 @@
                                     </div>
                                     <div class="group">
                                         <label
-                                            class="text-[10px] text-slate-400 uppercase font-bold ml-1">Destination</label>
+                                            class="text-[10px] text-slate-400 uppercase font-bold ml-1"> {{ t('destination') }} </label>
                                         <select v-model="form.delivery" @change="recalculateTrip"
                                             class="w-full bg-slate-900 border border-slate-700 rounded-lg py-2 px-3 text-sm focus:border-primary focus:outline-none transition">
                                             <option v-for="c in cities" :value="c">{{ c.name }}</option>
@@ -233,10 +313,10 @@
                                         Type</label>
                                     <select v-model="form.type"
                                         class="w-full bg-slate-900 border border-slate-700 rounded-lg py-2 px-3 text-sm mb-3">
-                                        <option>Standard Box</option>
-                                        <option>Refrigerated (Reefer)</option>
-                                        <option>Flatbed</option>
-                                        <option>Hazardous Material</option>
+                                        <option> {{ t('standardBox') }} </option>
+                                        <option>{{ t('reefer') }}</option>
+                                        <option> {{ t('flatbed') }} </option>
+                                        <option> {{ t('hazardous') }} </option>
                                     </select>
 
                                     <div class="grid grid-cols-2 gap-3">
@@ -259,30 +339,28 @@
                                 <div v-if="tripData"
                                     class="bg-slate-900/80 p-4 rounded-xl border border-white/5 space-y-2">
                                     <div class="flex justify-between text-xs text-slate-400">
-                                        <span>Base Rate ({{ tripData.distance }} km)</span>
+                                        <span>{{ t('baseRate') }} ({{ tripData.distance }} km)</span>
                                         <span>${{ tripData.basePrice }}</span>
                                     </div>
                                     <div v-if="tripData.weatherMod > 0"
                                         class="flex justify-between text-xs text-blue-400">
                                         <span class="flex items-center gap-1"><i class="ph-fill ph-cloud-rain"></i>
-                                            Weather ({{ tripData.weather }})</span>
+                                            {{ t('weather') }} ({{ tripData.weather }})</span>
                                         <span>+${{ tripData.weatherMod }}</span>
                                     </div>
                                     <div v-if="tripData.trafficMod > 0"
                                         class="flex justify-between text-xs text-orange-400">
-                                        <span class="flex items-center gap-1"><i class="ph-fill ph-traffic-signal"></i>
-                                            Heavy Traffic</span>
+                                        <span class="flex items-center gap-1"><i class="ph-fill ph-traffic-signal"></i> {{ t('heavyTraffic') }} </span>
                                         <span>+${{ tripData.trafficMod }}</span>
                                     </div>
                                     <div class="border-t border-slate-700 pt-2 flex justify-between items-end">
-                                        <span class="text-xs font-bold text-slate-300">Total Estimate</span>
+                                        <span class="text-xs font-bold text-slate-300"> {{ t('totalEstimate') }} </span>
                                         <span class="text-xl font-bold text-accent">${{ tripData.finalPrice }}</span>
                                     </div>
                                 </div>
 
                                 <button @click="proceedToDrivers"
-                                    class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
-                                    Find Drivers <i class="ph-bold ph-arrow-right"></i>
+                                    class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"> {{ t('findDrivers') }} <i class="ph-bold ph-arrow-right"></i>
                                 </button>
                             </div>
                         </div>
@@ -292,7 +370,7 @@
                             <div class="flex items-center gap-2 mb-4">
                                 <button @click="step = 1" class="text-slate-400 hover:text-white"><i
                                         class="ph-bold ph-arrow-left"></i></button>
-                                <h2 class="text-xl font-bold">Select Driver</h2>
+                                <h2 class="text-xl font-bold"> {{ t('selectDriver') }} </h2>
                             </div>
 
                             <div class="space-y-3 max-h-[400px] overflow-y-auto scroll-hidden">
@@ -330,9 +408,7 @@
                                         </div>
                                     </div>
                                     <button
-                                        class="mt-3 w-full py-1.5 rounded-lg bg-surface border border-slate-600 text-xs font-bold group-hover:bg-primary group-hover:text-white group-hover:border-primary transition">
-                                        Select & Book
-                                    </button>
+                                        class="mt-3 w-full py-1.5 rounded-lg bg-surface border border-slate-600 text-xs font-bold group-hover:bg-primary group-hover:text-white group-hover:border-primary transition"> {{ t('selectAndBook') }} </button>
                                 </div>
                             </div>
                         </div>
@@ -384,7 +460,7 @@
 
                             <!-- Input -->
                             <form @submit.prevent="sendMessage" class="flex gap-2">
-                                <input v-model="chatInput" type="text" placeholder="Type a message to driver..."
+                                <input v-model="chatInput" type="text" :placeholder="t('typeMessage')"
                                     class="flex-1 bg-surface border border-slate-700 rounded-xl px-4 py-3 focus:border-primary focus:outline-none transition">
                                 <button type="submit"
                                     class="bg-primary hover:bg-blue-600 text-white px-6 rounded-xl font-bold transition">
@@ -401,7 +477,7 @@
                 class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
                 <div class="max-w-5xl mx-auto">
                     <div class="flex items-center justify-between mb-8">
-                        <h2 class="text-3xl font-bold">Analytics Dashboard</h2>
+                        <h2 class="text-3xl font-bold"> {{ t('analyticsDashboard') }} </h2>
                         <button @click="view = 'dashboard'"
                             class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition"><i
                                 class="ph-bold ph-x text-white"></i></button>
@@ -409,24 +485,24 @@
 
                     <div class="grid grid-cols-3 gap-6 mb-8">
                         <div class="glass-card p-6 rounded-2xl">
-                            <div class="text-slate-400 text-sm mb-2">Total Savings</div>
+                            <div class="text-slate-400 text-sm mb-2"> {{ t('totalSavings') }} </div>
                             <div class="text-3xl font-bold text-green-400">$12,450</div>
                             <div class="text-xs text-slate-500 mt-2">↑ 14% vs last month</div>
                         </div>
                         <div class="glass-card p-6 rounded-2xl">
-                            <div class="text-slate-400 text-sm mb-2">CO2 Reduced</div>
+                            <div class="text-slate-400 text-sm mb-2"> {{ t('co2Reduced') }} </div>
                             <div class="text-3xl font-bold text-blue-400">4.2 Tons</div>
                             <div class="text-xs text-slate-500 mt-2">v.s. Traditional Logistics</div>
                         </div>
                         <div class="glass-card p-6 rounded-2xl">
-                            <div class="text-slate-400 text-sm mb-2">On-Time Delivery</div>
+                            <div class="text-slate-400 text-sm mb-2"> {{ t('onTimeDelivery') }} </div>
                             <div class="text-3xl font-bold text-purple-400">98.5%</div>
                             <div class="text-xs text-slate-500 mt-2">Top tier performance</div>
                         </div>
                     </div>
 
                     <div class="glass-card p-6 rounded-2xl mb-6">
-                        <h3 class="font-bold mb-4">Monthly Savings Trend</h3>
+                        <h3 class="font-bold mb-4"> {{ t('monthlySavingsTrend') }} </h3>
                         <div class="h-64 w-full">
                             <canvas id="analyticsChart"></canvas>
                         </div>
@@ -441,7 +517,7 @@
                 class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
                 <div class="max-w-2xl mx-auto">
                     <div class="flex items-center justify-between mb-8">
-                        <h2 class="text-3xl font-bold">Alert History</h2>
+                        <h2 class="text-3xl font-bold"> {{ t('alertHistory') }} </h2>
                         <button @click="view = 'dashboard'"
                             class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition"><i
                                 class="ph-bold ph-x text-white"></i></button>
@@ -465,7 +541,7 @@
                 </div>
             </div>
         </transition>
-                <!-- Load Board View (Full Screen Overlay) -->
+                <!-- {{ t('loadBoard') }} View (Full Screen Overlay) -->
                 <transition name="fade">
                     <div v-if="view === 'myloads'"
                         class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
@@ -473,9 +549,8 @@
                             <div class="flex items-center justify-between mb-8">
                                 <div>
                                     <h2
-                                        class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
-                                        My Active Shipments</h2>
-                                    <p class="text-slate-400">Track your booked loads and estimated arrivals</p>
+                                        class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400"> {{ t('myActiveShipments') }} </h2>
+                                    <p class="text-slate-400"> {{ t('trackLoadsSubtitle') }} </p>
                                 </div>
                                 <button @click="view = 'dashboard'"
                                     class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
@@ -485,12 +560,10 @@
 
                             <div v-if="myLoads.length === 0" class="text-center py-20">
                                 <i class="ph-duotone ph-package text-6xl text-slate-600 mb-4"></i>
-                                <h3 class="text-xl text-slate-300">No active shipments</h3>
-                                <p class="text-slate-500 mb-6">Create a load to get started</p>
+                                <h3 class="text-xl text-slate-300"> {{ t('noActiveShipments') }} </h3>
+                                <p class="text-slate-500 mb-6"> {{ t('createLoadPrompt') }} </p>
                                 <button @click="view = 'dashboard'"
-                                    class="bg-primary hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-xl transition">
-                                    Create Shipment
-                                </button>
+                                    class="bg-primary hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-xl transition"> {{ t('createShipment') }} </button>
                             </div>
 
                             <div class="grid gap-4">
@@ -516,8 +589,7 @@
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                                            Estimated Arrival</div>
+                                        <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider"> {{ t('estimatedArrival') }} </div>
                                         <div class="text-xl font-mono text-white mt-1">{{ load.eta }}</div>
                                         <div class="mt-2 flex gap-2 justify-end">
                                             <button @click="openChat(load)"
@@ -526,11 +598,201 @@
                                             </button>
                                             <div
                                                 class="text-xs bg-green-500/20 text-green-400 px-2 py-1.5 rounded inline-block animate-pulse">
-                                                ● In Transit
+                                                ● {{ t('inTransit') }}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- DRIVER DASHBOARD VIEW -->
+                <transition name="fade">
+                    <div v-if="view === 'driver-dashboard'"
+                        class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
+                        <div class="max-w-5xl mx-auto">
+                            <div class="flex items-center justify-between mb-8">
+                                <div>
+                                    <h2 class="text-3xl font-bold"> {{ t('driverDashboardTitle') }} </h2>
+                                    <p class="text-slate-400">Welcome back, {{ currentUser.name }}! You are driving a Volvo FH16 today.</p>
+                                </div>
+                                <button @click="view = 'dashboard'"
+                                    class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
+                                    <i class="ph-bold ph-x text-white"></i>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                                    <div class="text-slate-400 text-xs uppercase font-bold mb-2"> {{ t('totalEarnings') }} </div>
+                                    <div class="text-3xl font-bold text-accent">$8,240</div>
+                                    <div class="text-[10px] text-green-400 mt-2">↑ $450 this week</div>
+                                </div>
+                                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                                    <div class="text-slate-400 text-xs uppercase font-bold mb-2"> {{ t('driverRating') }} </div>
+                                    <div class="text-3xl font-bold text-yellow-500">4.98</div>
+                                    <div class="text-[10px] text-slate-500 mt-2">Top 1% of drivers</div>
+                                </div>
+                                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                                    <div class="text-slate-400 text-xs uppercase font-bold mb-2"> {{ t('milesDriven') }} </div>
+                                    <div class="text-3xl font-bold text-blue-400">12,450</div>
+                                    <div class="text-[10px] text-slate-500 mt-2">Clean record</div>
+                                </div>
+                                <div class="glass-card p-6 rounded-2xl border border-white/5">
+                                    <div class="text-slate-400 text-xs uppercase font-bold mb-2"> {{ t('activeTrip') }} </div>
+                                    <div class="text-xl font-bold" :class="activeLoad ? 'text-accent' : 'text-slate-500'">
+                                        {{ activeLoad ? activeLoad.destination : 'None' }}
+                                    </div>
+                                    <div class="text-[10px] text-slate-500 mt-2">{{ activeLoad ? 'In progress' : 'Available for hire' }}</div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div class="lg:col-span-2 glass-card p-6 rounded-2xl border border-white/5">
+                                    <h3 class="font-bold mb-4 flex items-center gap-2">
+                                        <i class="ph-fill ph-calendar-check text-primary"></i> {{ t('recentCompletedTrips') }} </h3>
+                                    <div class="space-y-4">
+                                        <div v-for="i in 3" :key="i" class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                            <div class="flex items-center gap-4">
+                                                <div class="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center">📦</div>
+                                                <div>
+                                                    <div class="text-sm font-bold">Tashkent → Samarkand</div>
+                                                    <div class="text-[10px] text-slate-500">April {{ 10-i }}, 2026</div>
+                                                </div>
+                                            </div>
+                                            <div class="text-right">
+                                                <div class="text-sm font-bold text-accent">+$420</div>
+                                                <div class="text-[10px] text-slate-500">Paid</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="glass-card p-6 rounded-2xl border border-white/5 flex flex-col">
+                                    <h3 class="font-bold mb-4"> {{ t('driverStatus') }} </h3>
+                                    <div class="flex-1 flex flex-col gap-3">
+                                        <button class="w-full py-3 rounded-xl bg-accent text-white font-bold text-sm shadow-lg shadow-accent/20"> {{ t('onlineReady') }} </button>
+                                        <button class="w-full py-3 rounded-xl bg-surface border border-slate-700 text-slate-400 font-bold text-sm"> {{ t('onBreak') }} </button>
+                                        <button class="w-full py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 font-bold text-sm mt-auto"> {{ t('goOffline') }} </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- DRIVER FIND LOADS VIEW -->
+                <transition name="fade">
+                    <div v-if="view === 'find-loads'"
+                        class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
+                        <div class="max-w-4xl mx-auto">
+                            <div class="flex items-center justify-between mb-8">
+                                <div>
+                                    <h2 class="text-3xl font-bold"> {{ t('availableMarketLoads') }} </h2>
+                                    <p class="text-slate-400"> {{ t('pickupShipmentSubtitle') }} </p>
+                                </div>
+                                <button @click="view = 'driver-dashboard'"
+                                    class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition">
+                                    <i class="ph-bold ph-x text-white"></i>
+                                </button>
+                            </div>
+
+                            <div class="grid gap-4">
+                                <div v-for="load in loads" :key="load.id"
+                                    class="glass-card p-5 rounded-2xl flex items-center justify-between group hover:border-accent/50 transition border border-white/5 bg-surface/50">
+                                    <div class="flex items-center gap-6">
+                                        <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl">
+                                            <i class="ph-fill ph-package"></i>
+                                        </div>
+                                        <div>
+                                            <div class="flex items-center gap-3 text-lg font-bold">
+                                                {{ load.origin }} <i class="ph-bold ph-arrow-right text-slate-500"></i>
+                                                {{ load.destination }}
+                                            </div>
+                                            <div class="text-sm text-slate-400 mt-1 flex gap-4 italic">
+                                                <span><i class="ph-bold ph-ruler"></i> {{ load.distance }} km</span>
+                                                <span class="text-accent font-bold"><i class="ph-bold ph-currency-dollar"></i> {{ load.price }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button @click="acceptLoad(load)" :disabled="activeLoad"
+                                            :class="activeLoad ? 'opacity-30 cursor-not-allowed' : 'hover:bg-accent hover:text-white'"
+                                            class="bg-accent/10 text-accent border border-accent/20 px-6 py-2 rounded-xl font-bold transition">
+                                            Accept Load
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- ACTIVE TRIP VIEW -->
+                <transition name="fade">
+                    <div v-if="view === 'active-trip'"
+                        class="absolute top-0 left-0 w-full h-full z-20 pointer-events-none p-6">
+                        
+                        <div v-if="!activeLoad" class="h-full flex items-center justify-center pointer-events-auto">
+                            <div class="glass p-12 rounded-[2rem] text-center max-w-sm border border-white/10 shadow-2xl">
+                                <div class="w-20 h-20 bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6 text-4xl">
+                                    😴
+                                </div>
+                                <h2 class="text-2xl font-bold mb-2">No {{ t('activeTrip') }}</h2>
+                                <p class="text-slate-400 mb-8 text-sm">You haven't accepted any loads yet. Head to the market to find a job.</p>
+                                <button @click="view = 'find-loads'" class="w-full py-4 rounded-2xl bg-primary text-white font-bold shadow-xl shadow-primary/20 transition hover:scale-[1.02]">
+                                    Browse Market
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-else class="h-full flex flex-col justify-between">
+                            <!-- Top Card: Progress -->
+                            <div class="glass p-6 rounded-[2rem] border border-white/10 shadow-2xl pointer-events-auto max-w-md animate-slide-down">
+                                <div class="flex justify-between items-start mb-6">
+                                    <div>
+                                        <div class="text-[10px] text-slate-500 uppercase font-black tracking-widest mb-1">Current Task</div>
+                                        <h2 class="text-xl font-bold">{{ activeLoad.origin }} → {{ activeLoad.destination }}</h2>
+                                    </div>
+                                    <div class="bg-accent/20 text-accent text-[10px] px-3 py-1 rounded-full font-bold border border-accent/20 uppercase">
+                                        On Time
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-slate-400">Distance Remaining</span>
+                                        <span class="text-white font-mono font-bold">{{ Math.round(activeLoad.distance * 0.4) }} km</span>
+                                    </div>
+                                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                                        <div class="bg-accent h-full w-[60%] shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
+                                    </div>
+                                    <div class="flex justify-between text-[10px] text-slate-500 uppercase font-bold">
+                                        <span>60% Completed</span>
+                                        <span>3h 12m Left</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Card: Controls -->
+                            <div class="glass p-6 rounded-[2rem] border border-white/10 shadow-2xl pointer-events-auto max-w-md ml-auto animate-slide-up">
+                                <div class="grid grid-cols-2 gap-3 mb-4">
+                                    <button @click="notify('Traffic updated', 'ph-traffic-signal', 'orange')"
+                                        class="flex flex-col items-center justify-center p-4 bg-slate-900/50 rounded-2xl border border-white/5 hover:bg-white/5 transition">
+                                        <i class="ph-bold ph-warning-octagon text-orange-400 text-xl mb-1"></i>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">Traffic</span>
+                                    </button>
+                                    <button @click="notify('Fuel station located', 'ph-gas-pump', 'blue')"
+                                        class="flex flex-col items-center justify-center p-4 bg-slate-900/50 rounded-2xl border border-white/5 hover:bg-white/5 transition">
+                                        <i class="ph-bold ph-gas-pump text-blue-400 text-xl mb-1"></i>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">Fuel</span>
+                                    </button>
+                                </div>
+                                <button @click="completeTrip"
+                                    class="w-full py-4 rounded-2xl bg-accent text-white font-bold shadow-xl shadow-accent/20 transition hover:scale-[1.02] flex items-center justify-center gap-2">
+                                    <i class="ph-bold ph-check-circle"></i> Confirm Delivery
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -542,7 +804,7 @@
                         class="absolute top-0 left-0 w-full h-full glass z-20 p-8 overflow-y-auto pointer-events-auto">
                         <div class="max-w-4xl mx-auto">
                             <div class="flex items-center justify-between mb-8">
-                                <h2 class="text-3xl font-bold">Documents</h2>
+                                <h2 class="text-3xl font-bold"> {{ t('documents') }} </h2>
                                 <button @click="view = 'dashboard'"
                                     class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition"><i
                                         class="ph-bold ph-x text-white"></i></button>
@@ -621,17 +883,16 @@
                     </div>
                 </transition>
 
-                <!-- Load Board View (Full Screen Overlay) -->
+                <!-- {{ t('loadBoard') }} View (Full Screen Overlay) -->
 
-                <!-- Load Board View (Full Screen Overlay) -->
+                <!-- {{ t('loadBoard') }} View (Full Screen Overlay) -->
                 <transition name="fade">
                     <div v-if="view === 'loadboard'"
                         class="pointer-events-auto absolute inset-0 z-50 bg-slate-900/95 backdrop-blur-sm p-6 lg:p-12 overflow-y-auto">
                         <div class="max-w-5xl mx-auto">
                             <div class="flex justify-between items-center mb-8">
                                 <h2 class="text-3xl font-bold flex items-center gap-3">
-                                    <i class="ph-fill ph-list-dashes text-primary"></i> Load Board
-                                </h2>
+                                    <i class="ph-fill ph-list-dashes text-primary"></i> {{ t('loadBoard') }} </h2>
                                 <button @click="view = 'dashboard'"
                                     class="px-4 py-2 rounded-lg bg-surface hover:bg-slate-700 border border-slate-600 transition">
                                     Close
@@ -709,11 +970,335 @@
 
     <!-- APP LOGIC -->
     <script>
-        const { createApp, ref, reactive, onMounted, nextTick } = Vue;
+                const { createApp, ref, reactive, onMounted, nextTick, watch } = Vue;
 
         createApp({
             setup() {
-                // --- STATE ---
+
+                const translations = {
+          "en": {
+                    "title": "SmartLog 3.0",
+                    "subtitle": "Intelligent Logistics Management System",
+                    "username": "Username",
+                    "enterName": "Enter your name",
+                    "shipper": "Shipper",
+                    "driver": "Driver",
+                    "getStarted": "Get Started",
+                    "footer": "SmartLog Fleet Solutions v3.0",
+                    "dashboard": "Dashboard",
+                    "loadBoard": "Load Board",
+                    "myShipments": "My Shipments",
+                    "driverStats": "Driver Stats",
+                    "findLoads": "Find Loads",
+                    "activeTrip": "Active Trip",
+                    "performance": "Performance",
+                    "documents": "Documents",
+                    "logout": "Logout",
+                    "alerts": "Alerts",
+                    "totalSavings": "Total Savings",
+                    "createShipment": "Create Shipment",
+                    "origin": "Origin",
+                    "destination": "Destination",
+                    "cargoType": "Cargo Type",
+                    "standardBox": "Standard Box",
+                    "reefer": "Refrigerated (Reefer)",
+                    "flatbed": "Flatbed",
+                    "hazardous": "Hazardous Material",
+                    "weight": "Weight (kg)",
+                    "volume": "Volume (m³)",
+                    "baseRate": "Base Rate",
+                    "weather": "Weather",
+                    "heavyTraffic": "Heavy Traffic",
+                    "totalEstimate": "Total Estimate",
+                    "findDrivers": "Find Drivers",
+                    "selectDriver": "Select Driver",
+                    "selectAndBook": "Select & Book",
+                    "onlineReady": "Online & Ready",
+                    "onBreak": "On Break",
+                    "goOffline": "Go Offline",
+                    "myActiveShipments": "My Active Shipments",
+                    "trackLoadsSubtitle": "Track your booked loads and estimated arrivals",
+                    "noActiveShipments": "No active shipments",
+                    "createLoadPrompt": "Create a load to get started",
+                    "estimatedArrival": "Estimated Arrival",
+                    "inTransit": "In Transit",
+                    "driverDashboardTitle": "Driver Dashboard",
+                    "totalEarnings": "Total Earnings",
+                    "driverRating": "Driver Rating",
+                    "milesDriven": "Miles Driven",
+                    "recentCompletedTrips": "Recent Completed Trips",
+                    "driverStatus": "Driver Status",
+                    "availableMarketLoads": "Available Market Loads",
+                    "pickupShipmentSubtitle": "Pick up a shipment matching your route",
+                    "analyticsDashboard": "Analytics Dashboard",
+                    "co2Reduced": "CO2 Reduced",
+                    "onTimeDelivery": "On-Time Delivery",
+                    "monthlySavingsTrend": "Monthly Savings Trend",
+                    "alertHistory": "Alert History",
+                    "noAlertsYet": "No alerts yet."
+          },
+          "uz": {
+                    "title": "SmartLog 3.0",
+                    "subtitle": "Aqlli Logistika Boshqaruvi Tizimi",
+                    "username": "Foydalanuvchi nomi",
+                    "enterName": "Ismingizni kiriting",
+                    "shipper": "Yuk jo'natuvchi",
+                    "driver": "Haydovchi",
+                    "getStarted": "Boshlash",
+                    "footer": "SmartLog Fleet Yechimlari v3.0",
+                    "dashboard": "Boshqaruv Paneli",
+                    "loadBoard": "Yuklar Doskasi",
+                    "myShipments": "Mening Yuklarim",
+                    "driverStats": "Haydovchi Statistikasi",
+                    "findLoads": "Yuklarni Qidirish",
+                    "activeTrip": "Faol Safar",
+                    "performance": "Samaradorlik",
+                    "documents": "Hujjatlar",
+                    "logout": "Chiqish",
+                    "alerts": "Xabarnomalar",
+                    "totalSavings": "Jami Tejamkorlik",
+                    "createShipment": "Yuk Yaratish",
+                    "origin": "Qayerdan",
+                    "destination": "Qayerga",
+                    "cargoType": "Yuk Turi",
+                    "standardBox": "Standart Quti",
+                    "reefer": "Muzlatkichli (Reefer)",
+                    "flatbed": "Ochiq Bort",
+                    "hazardous": "Xavfli Moddalar",
+                    "weight": "Og'irlik (kg)",
+                    "volume": "Hajm (m³)",
+                    "baseRate": "Asosiy Narx",
+                    "weather": "Ob-havo",
+                    "heavyTraffic": "Tirbandlik",
+                    "totalEstimate": "Jami Hisob-kitob",
+                    "findDrivers": "Haydovchilarni Topish",
+                    "selectDriver": "Haydovchini Tanlang",
+                    "selectAndBook": "Tanlash va Band Qilish",
+                    "onlineReady": "Onlayn va Tayyor",
+                    "onBreak": "Tanaffusda",
+                    "goOffline": "Oflayn Bo'lish",
+                    "myActiveShipments": "Mening Faol Yuklarim",
+                    "trackLoadsSubtitle": "Band qilingan yuklaringizni va taxminiy kelish vaqtini kuzatib boring",
+                    "noActiveShipments": "Faol yuklar yo'q",
+                    "createLoadPrompt": "Boshlash uchun yuk yarating",
+                    "estimatedArrival": "Taxminiy Kelish Vaqti",
+                    "inTransit": "Yo'lda",
+                    "driverDashboardTitle": "Haydovchi Paneli",
+                    "totalEarnings": "Jami Daromad",
+                    "driverRating": "Haydovchi Reytingi",
+                    "milesDriven": "Bosib O'tilgan Masofa",
+                    "recentCompletedTrips": "Yaqinda Yakunlangan Safarlar",
+                    "driverStatus": "Haydovchi Holati",
+                    "availableMarketLoads": "Mavjud Bozor Yuklari",
+                    "pickupShipmentSubtitle": "Yo'nalishingizga mos keladigan yukni oling",
+                    "analyticsDashboard": "Tahlil Paneli",
+                    "co2Reduced": "Kamaytirilgan CO2",
+                    "onTimeDelivery": "O'z Vaqtida Yetkazib Berish",
+                    "monthlySavingsTrend": "Oylik Tejamkorlik Tendensiyasi",
+                    "alertHistory": "Ogohlantirishlar Tarixi",
+                    "noAlertsYet": "Hozircha ogohlantirishlar yo'q."
+          },
+          "ru": {
+                    "title": "SmartLog 3.0",
+                    "subtitle": "Интеллектуальная система управления логистикой",
+                    "username": "Имя пользователя",
+                    "enterName": "Введите ваше имя",
+                    "shipper": "Грузоотправитель",
+                    "driver": "Водитель",
+                    "getStarted": "Начать",
+                    "footer": "Решения SmartLog Fleet v3.0",
+                    "dashboard": "Панель Управления",
+                    "loadBoard": "Доска Грузов",
+                    "myShipments": "Мои Отправления",
+                    "driverStats": "Статистика Водителя",
+                    "findLoads": "Найти Грузы",
+                    "activeTrip": "Активный Рейс",
+                    "performance": "Производительность",
+                    "documents": "Документы",
+                    "logout": "Выйти",
+                    "alerts": "Уведомления",
+                    "totalSavings": "Общая Экономия",
+                    "createShipment": "Создать Отправление",
+                    "origin": "Откуда",
+                    "destination": "Куда",
+                    "cargoType": "Тип Груза",
+                    "standardBox": "Стандартная Коробка",
+                    "reefer": "Рефрижератор",
+                    "flatbed": "Бортовой",
+                    "hazardous": "Опасные Материалы",
+                    "weight": "Вес (кг)",
+                    "volume": "Объем (м³)",
+                    "baseRate": "Базовая Ставка",
+                    "weather": "Погода",
+                    "heavyTraffic": "Пробки",
+                    "totalEstimate": "Итоговая Оценка",
+                    "findDrivers": "Найти Водителей",
+                    "selectDriver": "Выбрать Водителя",
+                    "selectAndBook": "Выбрать и Забронировать",
+                    "onlineReady": "Онлайн и Готов",
+                    "onBreak": "На Перерыве",
+                    "goOffline": "Не в Сети",
+                    "myActiveShipments": "Мои Активные Отправления",
+                    "trackLoadsSubtitle": "Отслеживайте ваши забронированные грузы",
+                    "noActiveShipments": "Нет активных отправлений",
+                    "createLoadPrompt": "Создайте груз, чтобы начать",
+                    "estimatedArrival": "Ожидаемое Прибытие",
+                    "inTransit": "В Пути",
+                    "driverDashboardTitle": "Панель Водителя",
+                    "totalEarnings": "Общий Заработок",
+                    "driverRating": "Рейтинг Водителя",
+                    "milesDriven": "Пройденное Расстояние",
+                    "recentCompletedTrips": "Недавно Завершенные Рейсы",
+                    "driverStatus": "Статус Водителя",
+                    "availableMarketLoads": "Доступные Грузы на Рынке",
+                    "pickupShipmentSubtitle": "Выберите груз, подходящий для вашего маршрута",
+                    "analyticsDashboard": "Панель Аналитики",
+                    "co2Reduced": "Снижение CO2",
+                    "onTimeDelivery": "Своевременная Доставка",
+                    "monthlySavingsTrend": "Тенденция Экономии за Месяц",
+                    "alertHistory": "История Уведомлений",
+                    "noAlertsYet": "Пока нет уведомлений."
+          },
+          "kk": {
+                    "title": "SmartLog 3.0",
+                    "subtitle": "Логистиканы басқарудың интеллектуалды жүйесі",
+                    "username": "Пайдаланушы аты",
+                    "enterName": "Атыңызды енгізіңіз",
+                    "shipper": "Жіберуші",
+                    "driver": "Жүргізуші",
+                    "getStarted": "Бастау",
+                    "footer": "SmartLog Fleet шешімдері v3.0",
+                    "dashboard": "Басқару тақтасы",
+                    "loadBoard": "Жүк тақтасы",
+                    "myShipments": "Менің жүктерім",
+                    "driverStats": "Жүргізуші статистикасы",
+                    "findLoads": "Жүктерді іздеу",
+                    "activeTrip": "Белсенді сапар",
+                    "performance": "Өнімділік",
+                    "documents": "Құжаттар",
+                    "logout": "Шығу",
+                    "alerts": "Ескертулер",
+                    "totalSavings": "Жалпы үнемдеу",
+                    "createShipment": "Жүк жасау",
+                    "origin": "Қайдан",
+                    "destination": "Қайда",
+                    "cargoType": "Жүк түрі",
+                    "standardBox": "Стандартты қорап",
+                    "reefer": "Тоңазытқыш",
+                    "flatbed": "Борттық",
+                    "hazardous": "Қауіпті материалдар",
+                    "weight": "Салмағы (кг)",
+                    "volume": "Көлемі (м³)",
+                    "baseRate": "Негізгі мөлшерлеме",
+                    "weather": "Ауа-райы",
+                    "heavyTraffic": "Кептеліс",
+                    "totalEstimate": "Жалпы бағалау",
+                    "findDrivers": "Жүргізушілерді табу",
+                    "selectDriver": "Жүргізушіні таңдаңыз",
+                    "selectAndBook": "Таңдау және брондау",
+                    "onlineReady": "Онлайн және дайын",
+                    "onBreak": "Үзілісте",
+                    "goOffline": "Офлайн",
+                    "myActiveShipments": "Менің белсенді жүктерім",
+                    "trackLoadsSubtitle": "Брондалған жүктеріңізді қадағалаңыз",
+                    "noActiveShipments": "Белсенді жүктер жоқ",
+                    "createLoadPrompt": "Бастау үшін жүк жасаңыз",
+                    "estimatedArrival": "Болжалды келу уақыты",
+                    "inTransit": "Жолда",
+                    "driverDashboardTitle": "Жүргізуші тақтасы",
+                    "totalEarnings": "Жалпы табыс",
+                    "driverRating": "Жүргізуші рейтингі",
+                    "milesDriven": "Жүрілген қашықтық",
+                    "recentCompletedTrips": "Жақында аяқталған сапарлар",
+                    "driverStatus": "Жүргізуші мәртебесі",
+                    "availableMarketLoads": "Қолжетімді жүктер",
+                    "pickupShipmentSubtitle": "Маршрутыңызға сәйкес келетін жүкті алыңыз",
+                    "analyticsDashboard": "Аналитика тақтасы",
+                    "co2Reduced": "CO2 төмендеуі",
+                    "onTimeDelivery": "Уақытылы жеткізу",
+                    "monthlySavingsTrend": "Айлық үнемдеу тенденциясы",
+                    "alertHistory": "Ескертулер тарихы",
+                    "noAlertsYet": "Әзірге ескертулер жоқ."
+          },
+          "tr": {
+                    "title": "SmartLog 3.0",
+                    "subtitle": "Akıllı Lojistik Yönetim Sistemi",
+                    "username": "Kullanıcı Adı",
+                    "enterName": "Adınızı girin",
+                    "shipper": "Gönderici",
+                    "driver": "Sürücü",
+                    "getStarted": "Başla",
+                    "footer": "SmartLog Fleet Çözümleri v3.0",
+                    "dashboard": "Kontrol Paneli",
+                    "loadBoard": "Yük Panosu",
+                    "myShipments": "Gönderilerim",
+                    "driverStats": "Sürücü İstatistikleri",
+                    "findLoads": "Yük Bul",
+                    "activeTrip": "Aktif Sefer",
+                    "performance": "Performans",
+                    "documents": "Belgeler",
+                    "logout": "Çıkış",
+                    "alerts": "Bildirimler",
+                    "totalSavings": "Toplam Tasarruf",
+                    "createShipment": "Gönderi Oluştur",
+                    "origin": "Nereden",
+                    "destination": "Nereye",
+                    "cargoType": "Kargo Türü",
+                    "standardBox": "Standart Kutu",
+                    "reefer": "Soğutuculu",
+                    "flatbed": "Açık Kasa",
+                    "hazardous": "Tehlikeli Madde",
+                    "weight": "Ağırlık (kg)",
+                    "volume": "Hacim (m³)",
+                    "baseRate": "Taban Fiyat",
+                    "weather": "Hava Durumu",
+                    "heavyTraffic": "Trafik",
+                    "totalEstimate": "Toplam Tahmin",
+                    "findDrivers": "Sürücü Bul",
+                    "selectDriver": "Sürücü Seç",
+                    "selectAndBook": "Seç ve Ayırt",
+                    "onlineReady": "Çevrimiçi ve Hazır",
+                    "onBreak": "Molada",
+                    "goOffline": "Çevrimdışı Ol",
+                    "myActiveShipments": "Aktif Gönderilerim",
+                    "trackLoadsSubtitle": "Rezerve edilen yüklerinizi takip edin",
+                    "noActiveShipments": "Aktif gönderi yok",
+                    "createLoadPrompt": "Başlamak için yük oluşturun",
+                    "estimatedArrival": "Tahmini Varış",
+                    "inTransit": "Yolda",
+                    "driverDashboardTitle": "Sürücü Paneli",
+                    "totalEarnings": "Toplam Kazanç",
+                    "driverRating": "Sürücü Puanı",
+                    "milesDriven": "Gidilen Mesafe",
+                    "recentCompletedTrips": "Son Tamamlanan Seferler",
+                    "driverStatus": "Sürücü Durumu",
+                    "availableMarketLoads": "Mevcut Yükler",
+                    "pickupShipmentSubtitle": "Rotanıza uygun bir yük alın",
+                    "analyticsDashboard": "Analitik Paneli",
+                    "co2Reduced": "Azaltılan CO2",
+                    "onTimeDelivery": "Zamanında Teslimat",
+                    "monthlySavingsTrend": "Aylık Tasarruf Eğilimi",
+                    "alertHistory": "Bildirim Geçmişi",
+                    "noAlertsYet": "Henüz bildirim yok."
+          }
+};
+                const currentLanguage = ref(localStorage.getItem('smartlog_lang') || 'en');
+                
+                watch(currentLanguage, (newLang) => {
+                    localStorage.setItem('smartlog_lang', newLang);
+                });
+
+                const t = (key) => {
+                    return translations[currentLanguage.value]?.[key] || key;
+                };
+
+                // --- AUTH STATE ---
+                const isLoggedIn = ref(false);
+                const userType = ref('none'); // 'shipper' or 'driver'
+                const currentUser = reactive({ name: '', id: null });
+                const loginForm = reactive({ username: '', role: 'shipper' });
+
+                // --- APP STATE ---
                 const view = ref('dashboard');
                 const sidebarOpen = ref(true);
                 const loading = ref(false);
@@ -723,6 +1308,37 @@
                 const notifications = ref([]); // Transient toasts
                 const notificationHistory = ref([]); // Persistent
                 const step = ref(1);
+                const activeLoad = ref(null);
+
+                // --- PERSISTENCE ---
+                const saveState = () => {
+                    const data = {
+                        isLoggedIn: isLoggedIn.value,
+                        userType: userType.value,
+                        currentUser: currentUser,
+                        myLoads: myLoads.value,
+                        activeLoad: activeLoad.value,
+                        notificationHistory: notificationHistory.value
+                    };
+                    localStorage.setItem('smartlog_session', JSON.stringify(data));
+                };
+
+                const loadState = () => {
+                    const saved = localStorage.getItem('smartlog_session');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        isLoggedIn.value = data.isLoggedIn || false;
+                        userType.value = data.userType || 'none';
+                        Object.assign(currentUser, data.currentUser || { name: '', id: null });
+                        myLoads.value = data.myLoads || [];
+                        activeLoad.value = data.activeLoad || null;
+                        notificationHistory.value = data.notificationHistory || [];
+                        
+                        if (isLoggedIn.value) {
+                             view.value = userType.value === 'shipper' ? 'dashboard' : 'driver-dashboard';
+                        }
+                    }
+                };
 
                 // Chat State
                 const showChat = ref(false);
@@ -786,6 +1402,59 @@
 
                 const isTyping = ref(false);
 
+                // --- ACTIONS ---
+                const login = () => {
+                    if (!loginForm.username.trim()) return notify("Please enter a username", "ph-user-focus", "red");
+                    
+                    loading.value = true;
+                    setTimeout(() => {
+                        currentUser.name = loginForm.username;
+                        currentUser.id = Date.now();
+                        userType.value = loginForm.role;
+                        isLoggedIn.value = true;
+                        loading.value = false;
+                        
+                        view.value = userType.value === 'shipper' ? 'dashboard' : 'driver-dashboard';
+                        
+                        notify(`Welcome, ${currentUser.name}!`, "ph-hand-waving", userType.value === 'shipper' ? "primary" : "accent");
+                        saveState();
+                    }, 1000);
+                };
+
+                const logout = () => {
+                    isLoggedIn.value = false;
+                    userType.value = 'none';
+                    localStorage.removeItem('smartlog_session');
+                    location.reload(); // Hard reset for simplicity
+                };
+
+                const acceptLoad = (load) => {
+                    if (activeLoad.value) return notify("You already have an active load!");
+                    
+                    loading.value = true;
+                    setTimeout(() => {
+                        loading.value = false;
+                        activeLoad.value = load;
+                        load.status = 'In Transit';
+                        view.value = 'active-trip';
+                        notify("Load accepted! Safe driving.", "ph-steering-wheel", "accent");
+                        saveState();
+                    }, 1500);
+                };
+
+                const completeTrip = () => {
+                    if (!activeLoad.value) return;
+                    
+                    loading.value = true;
+                    setTimeout(() => {
+                        loading.value = false;
+                        notify("Trip completed! Payment added to wallet.", "ph-check-circle", "accent");
+                        activeLoad.value = null;
+                        view.value = 'driver-dashboard';
+                        saveState();
+                    }, 2000);
+                };
+
                 // --- MAP LOGIC ---
                 const initMap = () => {
                     map.value = L.map('map', {
@@ -808,7 +1477,7 @@
                     if (!map.value) return;
                     markers.value.forEach(m => map.value.removeLayer(m));
                     markers.value = [];
-                    const m1 = L.marker(p1).addTo(map.value).bindPopup("Origin");
+                    const m1 = L.marker(p1).addTo(map.value).bindPopup("{{ t('origin') }}");
                     const m2 = L.marker(p2).addTo(map.value).bindPopup("Dest");
                     markers.value.push(m1, m2);
                 };
@@ -1013,10 +1682,18 @@
                 };
 
                 onMounted(() => {
+                    loadState();
                     setTimeout(initMap, 500);
                 });
 
+                // Watchers for persistence
+                watch([isLoggedIn, userType, activeLoad, myLoads], () => {
+                   if (isLoggedIn.value) saveState();
+                }, { deep: true });
+
                 return {
+                    currentLanguage, t,
+                    isLoggedIn, userType, currentUser, loginForm, login, logout, activeLoad, acceptLoad, completeTrip,
                     view, sidebarOpen, cities, form, tripData, loads, myLoads, loading, notifications, step, drivers,
                     notificationHistory, showChat, chatMessages, chatInput,
                     recalculateTrip, proceedToDrivers, selectDriverAndBook, openAnalytics, openChat, sendMessage
